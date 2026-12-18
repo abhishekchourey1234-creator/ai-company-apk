@@ -1,6 +1,67 @@
-let left=1500,iv=null;const t=document.getElementById("timer"),s=document.getElementById("status");
-const render=()=>{const m=String(Math.floor(left/60)).padStart(2,"0"),sec=String(left%60).padStart(2,"0");t.textContent=`${m}:${sec}`;localStorage.setItem("timer_left",left);};
-const saved=localStorage.getItem("timer_left");if(saved&&!isNaN(+saved))left=+saved;render();
-document.getElementById("startBtn").onclick=()=>{if(iv)return;s.textContent="Running";iv=setInterval(()=>{if(left>0){left--;render();}else{clearInterval(iv);iv=null;s.textContent="Done";}},1000);};
-document.getElementById("pauseBtn").onclick=()=>{clearInterval(iv);iv=null;s.textContent="Paused";};
-document.getElementById("resetBtn").onclick=()=>{clearInterval(iv);iv=null;left=1500;s.textContent="Ready";render();};
+(() => {
+  const startBtn = document.getElementById("startBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const minutesInput = document.getElementById("minutesInput");
+  const timerDisplay = document.getElementById("timerDisplay");
+  const statusText = document.getElementById("statusText");
+
+  let intervalId = null;
+  let remainingSeconds = getConfiguredSeconds();
+
+  function getConfiguredSeconds() {
+    const mins = Math.max(1, Math.min(180, Number(minutesInput?.value) || 25));
+    return mins * 60;
+  }
+
+  function render() {
+    const mins = Math.floor(remainingSeconds / 60);
+    const secs = remainingSeconds % 60;
+    timerDisplay.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    startBtn.textContent = intervalId ? "Pause" : "Start";
+  }
+
+  function stopTimer(statusLabel) {
+    if (intervalId) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+    if (statusLabel) statusText.textContent = statusLabel;
+    render();
+  }
+
+  startBtn.addEventListener("click", () => {
+    if (intervalId) {
+      stopTimer("Paused");
+      return;
+    }
+    if (remainingSeconds <= 0) {
+      remainingSeconds = getConfiguredSeconds();
+    }
+    statusText.textContent = "Running";
+    intervalId = setInterval(() => {
+      remainingSeconds -= 1;
+      if (remainingSeconds <= 0) {
+        remainingSeconds = 0;
+        stopTimer("Done");
+        return;
+      }
+      render();
+    }, 1000);
+    render();
+  });
+
+  resetBtn.addEventListener("click", () => {
+    remainingSeconds = getConfiguredSeconds();
+    stopTimer("Ready");
+  });
+
+  minutesInput.addEventListener("change", () => {
+    if (!intervalId) {
+      remainingSeconds = getConfiguredSeconds();
+      statusText.textContent = "Ready";
+      render();
+    }
+  });
+
+  render();
+})();

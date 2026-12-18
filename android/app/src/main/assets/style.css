@@ -1,4 +1,81 @@
-body{margin:0;font-family:system-ui;background:#0f1115;color:#f4f6f8;display:grid;place-items:center;min-height:100vh}
-.card{background:#181b22;padding:24px;border-radius:16px;width:min(92vw,360px);text-align:center}
-#timer{font-size:3rem;font-weight:700;margin:16px 0}.row{display:flex;gap:8px;justify-content:center}
-button{padding:10px 16px;border:0;border-radius:10px;font-weight:600;cursor:pointer}
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #0d0d10;
+  color: #f4f4f6;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.app {
+  width: min(92vw, 380px);
+  padding: 24px;
+  border-radius: 16px;
+  background: #17171d;
+  border: 1px solid #2b2b36;
+  text-align: center;
+}
+
+.status {
+  margin: 6px 0 16px;
+  color: #a1a1b5;
+  font-size: 0.95rem;
+}
+
+.timer {
+  font-size: 3.2rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin: 12px 0 20px;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.controls input {
+  width: 84px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #3a3a49;
+  background: #0d0d10;
+  color: #fff;
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+button {
+  flex: 1;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#startBtn {
+  background: #7c5cff;
+  color: #fff;
+}
+
+#resetBtn {
+  background: #2a2a35;
+  color: #f4f4f6;
+}
