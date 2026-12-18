@@ -1,0 +1,154 @@
+name: Build WebView APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare WebView Android Wrapper
+        run: |
+          mkdir -p android_app/app/src/main/java/com/example/webviewapp
+          mkdir -p android_app/app/src/main/res/layout
+          mkdir -p android_app/app/src/main/res/values
+          mkdir -p android_app/app/src/main/assets/www
+
+          cp -r index.html style.css app.js android_app/app/src/main/assets/www/ 2>/dev/null || true
+
+          cat << 'XML' > android_app/app/src/main/res/values/strings.xml
+          <resources>
+            <string name="app_name">MyCompanyApp</string>
+          </resources>
+          XML
+
+          cat << 'XML' > android_app/app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <WebView android:id="@+id/webview" android:layout_height="match_parent" android:layout_width="match_parent" xmlns:android="[http://schemas.android.com/apk/res/android](http://schemas.android.com/apk/res/android)"/>
+          XML
+
+          cat << 'KT' > android_app/app/src/main/java/com/example/webviewapp/MainActivity.kt
+          package com.example.webviewapp
+
+          import android.os.Bundle
+          import android.webkit.WebSettings
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import androidx.appcompat.app.AppCompatActivity
+
+          class MainActivity : AppCompatActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+                  val webView: WebView = findViewById(R.id.webview)
+                  webView.webViewClient = WebViewClient()
+                  val settings: WebSettings = webView.settings
+                  settings.javaScriptEnabled = true
+                  settings.domStorageEnabled = true
+                  webView.loadUrl("file:///android_asset/www/index.html")
+              }
+          }
+          KT
+
+          cat << 'XML' > android_app/app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="[http://schemas.android.com/apk/res/android](http://schemas.android.com/apk/res/android)">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application android:label="@string/app_name" android:usesCleartextTraffic="true">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          XML
+
+          cat << 'GRADLE' > android_app/build.gradle
+          buildscript {
+              ext.kotlin_version = '1.9.22'
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath 'com.android.tools.build:gradle:8.2.2'
+                  classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+              }
+          }
+          allprojects {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          task clean(type: Delete) {
+              delete rootProject.buildDir
+          }
+          GRADLE
+
+          cat << 'GRADLE' > android_app/app/build.gradle
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+          android {
+              namespace 'com.example.webviewapp'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.example.webviewapp"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+          }
+          GRADLE
+
+          cat << 'PROP' > android_app/settings.gradle
+          rootProject.name = "MyCompanyApp"
+          include ':app'
+          PROP
+
+          echo "sdk.dir=$ANDROID_HOME" > android_app/local.properties
+
+      - name: Build Debug APK
+        run: |
+          cd android_app
+          gradle assembleDebug --no-daemon || ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: android_app/app/build/outputs/apk/debug/*.apk
